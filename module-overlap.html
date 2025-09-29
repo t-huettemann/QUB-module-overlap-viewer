@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Module Overlap Viewer (version 2)</title>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://t-huettemann.github.io/QUB-module-overlap-viewer/js/papaparse.js" defer></script>
+    <link rel="stylesheet" href="https://t-huettemann.github.io/QUB-module-overlap-viewer/css/module-overlap.css">
+</head>
+<body>
+  <div x-data="enrolmentApp()" class="container">
+    <div class="file-upload" x-show="!fileProcessed">
+      <h1>Module Overlap Viewer (version 2)</h1>
+      <h2>Select data file</h2>
+      <input 
+        type="file" 
+        @change="handleFileUpload($event, $data)"
+	multiple="false"
+        accept=".csv"
+        id="fileInput"
+        >
+      <p><i>Data from this file will be processed locally (on your own computer) only.</i></p>
+      <h2>Instructions for use</h2>
+      <p>To use, follow these steps:</p>
+      <ol>
+	<li><i>(optional)</i> Download the QSIS report
+	  <b>QSR_ENROLLMENT_DETAILS</b> as a CSV file, and save on
+	  your local drive. (You only need to do this before first
+	  use, or when you want to use updated qsis data.) To download
+	  the data for academic year 25/26 for SMP, run the QSIS query
+	  with the following parameters:
+	  <pre>
+	    Institution:   QUB
+	    Term:          2151
+	    Career:        UG
+	    Acad Org (%):  SMP
+	    Acad Prog (%): %
+	    Acad Plan (%): %
+	    Sub-Plan (%):  %
+	    Strt Level:    %
+	    ID (%):        %
+	  </pre>
+	  It might be easiest to "Run to HTML" first, then (when the
+	  results are displayed) click on "Downlad as CSV Text File"
+	  above the results table.
+	</li>
+	<li>Click the "Browse" button above, select the right csv
+	  file, and click open.</li>
+	<li>To restart, or load a different data file, simply reload
+	the page (press <kbd style='border: 1px solid black; pading: 1px 2px 0; border-radius: 3px;'>F5</kbd> on the keyboard).
+      </ol>
+      
+      <p>In the main window of the Module Overlap Viewer, you can
+	select modules using the drop-down menus. In all three
+	columns, you can optionally include full enrolment details for
+	the students by selecting the checkbox. You can copy the text
+	in the usual way.</p>
+
+      <p>Students enrolled as "exam only" are marked with an "x"
+      before the student number in the two module columns.</p>
+
+      <p> Clicking the "Copy to clipboard" buttons copies the data of
+	the respective column to the clipboard <i>in CSV format</i>,
+	which can then be pasted into a spreadsheet. This data
+	contains full enrolment details of the students (exam-only
+	students are not specifically highlighted).</p>
+
+      <p><hr style='background-color:#BBB; width:100%; height:2px;'/></p>
+      
+      <p>&copy; Copyright <a href='mailto:Thomas Huettemann <t.huettemann@qub.ac.uk>'>Thomas Huettemann</a>, 2025</p>
+	    
+    </div>
+    
+    <div class="modules-container-top" x-show="fileProcessed">
+            <div class="module-column-top">
+                <h3>Module 1</h3>
+		<select 
+		  x-model="module1" @change="updateDisplay()" >
+		  <option value="">Select module</option>
+		  <template x-for="module in availableModules">
+		    <option :value="module[1]"
+		    x-text="module[0]"></option>
+		  </template>
+		</select>
+                <label class="checkbox-label">
+                    <input 
+                        type="checkbox" x-model="includeModule1"
+                        @change="updateDisplay()" > Include enrolment
+                        data
+                </label>
+            </div>
+
+            <div class="module-column-top">
+                <h3>Module Overlap</h3>
+                <label class="checkbox-label" style="margin-top: auto;">
+                    <input 
+                        type="checkbox" x-model="includeOverlap"
+                        @change="updateDisplay()" > Include enrolment
+                        data
+                </label>
+            </div>
+
+            <div class="module-column-top">
+                <h3>Module 2</h3>
+		<select 
+		  x-model="module2" @change="updateDisplay()" >
+		  <option value="">Select module</option>
+		  <template x-for="module in availableModules">
+		    <option :value="module[1]"
+		    x-text="module[0]"></option>
+		  </template>
+		</select>
+                <label class="checkbox-label">
+                    <input 
+                        type="checkbox" x-model="includeModule2"
+                        @change="updateDisplay()" > Include enrolment
+                        data
+                </label>
+            </div>
+	</div>
+	  
+        <div class="modules-container" x-show="fileProcessed">
+
+	  <div class="modules-container" x-show="fileProcessed">
+	    <div class="module-column">
+              <div class="scrollable-display">
+		<pre x-text="module1No"></pre> <hr />
+		<pre x-text="module1Display"></pre>
+              </div>
+              <div class="module-column-download">
+		<button id="btn1" class="copy-button"
+		@click="moduledata2clipboard(module1_c2c,
+		'btn1')">Copy to clipboard</button>
+              </div>
+	    </div>
+
+	    <div class="module-column">
+              <div class="scrollable-display">
+		<pre x-text="overlapNo"></pre> <hr />
+		<pre x-text="overlapDisplay"></pre>
+              </div>
+              <div class="module-column-download">
+		<button id="btno" class="copy-button"
+		@click="moduledata2clipboard(overlap_c2c,
+		'btno')">Copy to clipboard</button>
+              </div>
+	    </div>
+
+	    <div class="module-column">
+              <div class="scrollable-display">
+		<pre x-text="module2No"></pre> <hr />
+		<pre x-text="module2Display"></pre>
+              </div>
+              <div class="module-column-download">
+		<button id="btn2" class="copy-button"
+		@click="moduledata2clipboard(module2_c2c,
+		'btn2')">Copy to clipboard</button>
+              </div>
+	    </div>
+	  </div>
+        </div>
+
+        <script src="https://t-huettemann.github.io/QUB-module-overlap-viewer/js/module-overlap.js"></script>
+    </div>
+</body>
+</html>
